@@ -1,0 +1,25 @@
+# Python packages this project needs.
+# Install with:  pip install -r requirements.txt
+# Versions are not pinned yet. After the first working Colab run we will
+# pin the exact versions used and record them in NOTES.md.
+
+# --- Data ---
+datasets        # downloads XL-Sum from the Hugging Face Hub
+pandas          # tables for looking at data and results
+
+# --- Extractive baselines ---
+nltk            # splits articles into sentences (Lead-3, TextRank)
+networkx        # builds the sentence graph and runs PageRank (TextRank)
+scikit-learn    # TF-IDF vectors to measure sentence similarity (TextRank)
+
+# --- Transformer (mT5-small) ---
+torch           # deep learning library the model runs on
+transformers    # mT5 model, tokenizer and training tools
+sentencepiece   # the mT5 tokenizer needs this
+accelerate      # helps transformers use the GPU on Colab/Kaggle
+
+# --- Evaluation ---
+rouge-score     # ROUGE metric; we give it a custom tokenizer so Bengali works
+
+# --- Notebooks ---
+jupyter

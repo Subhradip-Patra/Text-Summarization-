@@ -1,0 +1,39 @@
+# Files git should NOT track.
+
+# --- Data (large, and downloadable again from Hugging Face) ---
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- Model weights (far too large for git) ---
+results/checkpoints/*
+!results/checkpoints/.gitkeep
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+# --- Python ---
+__pycache__/
+*.pyc
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Virtual environments ---
+venv/
+.venv/
+env/
+
+# --- Secrets (e.g. Hugging Face or Kaggle tokens) ---
+.env
+kaggle.json
+
+# --- OS and editor files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
