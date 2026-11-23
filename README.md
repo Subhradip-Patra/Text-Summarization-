@@ -25,7 +25,14 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-GPU training is done on Google Colab or Kaggle, not locally.
+`requirements.txt` is kept light (no torch or GPU packages).
+
+GPU training is done on Google Colab or Kaggle, not locally. In the training
+notebook, install the heavy packages with:
+
+```bash
+!pip install -q -r requirements-colab.txt
+```
 
 ## Notes
 

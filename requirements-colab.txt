@@ -1,0 +1,17 @@
+# Packages for fine-tuning mT5-small on a Colab or Kaggle GPU.
+# Do NOT install these locally; training does not run on this PC.
+# In the notebook, run:  !pip install -q -r requirements-colab.txt
+# Note: Colab and Kaggle already include torch with GPU support, so pip
+# will normally just confirm it is installed instead of downloading it again.
+
+# --- Transformer (mT5-small) ---
+torch           # deep learning library the model runs on (GPU)
+transformers    # mT5 model, tokenizer and training tools
+sentencepiece   # the mT5 tokenizer needs this
+accelerate      # helps transformers use the GPU
+
+# --- Also needed in the training notebook ---
+datasets        # load the XL-Sum subsets
+pandas          # save score tables
+nltk            # sentence splitting (used for ROUGE-Lsum)
+rouge-score     # evaluate the model's summaries
