@@ -229,3 +229,8 @@ Full table: `results/scores/rouge_scores.csv`.
   Why: transformers 5.x marks mT5 as tied (see 2026-11-27), so a silent tie would lose the trained output layer; checking it in code is safer than reading warnings. Problems found on validation can be fixed without looking at the test set, so the test set is used only once. The new default means the test set is never used by accident.
   Alternatives: only reading the load warnings (easy to miss); running the checks on the test summaries only (then any fix would be made after seeing the test set).
   Result: pending (first GPU run).
+- **2026-12-05: Colab package fix (sentencepiece, transformers pinned) + smoke test result.**
+  Decision: in `requirements-colab.txt`, pin `sentencepiece==0.2.1` and `transformers==5.24.1`.
+  Why: on Colab, sentencepiece 0.2.3 was built for protobuf >= 7.36 but Colab has protobuf 6.33.6. Loading the mT5 tokenizer then failed with "Detected incompatible Protobuf Gencode/Runtime versions", so transformers fell back to tiktoken and failed. sentencepiece 0.2.1 works with Colab's protobuf. transformers pinned to 5.24.1, the version used for the CPU check (2026-11-27), so a new release cannot change behaviour mid-project.
+  Alternatives: upgrade protobuf (risks breaking Colab's own pre-installed packages).
+  Result: tokenizer loads. Smoke test (notebook Step 6) passed: `check_output_layer` printed "output layer OK (separate lm_head)", part B resumed from checkpoint-10 and finished at step 20, training loss 19.0 -> 12.7. The 2 summaries at the end of part B (validation articles) contain `<extra_id_0>`, which is expected after only 20 steps (untrained mT5 habit).

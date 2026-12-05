@@ -6,8 +6,8 @@
 
 # --- Transformer (mT5-small) ---
 torch           # deep learning library the model runs on (GPU)
-transformers    # mT5 model, tokenizer and training tools
-sentencepiece   # the mT5 tokenizer needs this
+transformers==5.24.1   # mT5 model, tokenizer and training tools; pinned to the version tested on the PC
+sentencepiece==0.2.1   # the mT5 tokenizer needs this; 0.2.3 breaks with Colab's protobuf (see NOTES.md)
 accelerate      # helps transformers use the GPU
 
 # --- Also needed in the training notebook ---
