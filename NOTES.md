@@ -64,11 +64,50 @@ No empty texts and no repeated IDs (within or across splits) in any file.
   both reference and prediction split one sentence per line (for ROUGE-Lsum).
 - Baselines: Lead-1, Lead-3 (first 1 / 3 sentences), TextRank (top 3 sentences).
 
+### mT5 training settings (`src/train_mt5.py`, run in `notebooks/03_finetune_mt5_colab.ipynb`)
+**One model for both languages:** the 1,600 English + 1,600 Bengali train examples are
+mixed into one training set of 3,200; validation = 200 + 200 = 400 examples.
+
+| Setting | Value | In simple words |
+|---|---|---|
+| Model | `google/mt5-small` | Google's multilingual T5, small size (300M parameters), pre-trained on 101 languages including Bengali. Small enough for a free Colab T4 GPU. |
+| Max article length | 512 tokens | Longer articles are cut at the end. News puts the key facts first. The XL-Sum paper also used 512. Cuts 54% of English and 95% of Bengali train articles (see Limitations). |
+| Max summary length | 128 tokens | Longest summary the model learns and writes. mT5 needs ~1.6 tokens per English word and ~2.6 per Bengali word, so the ~21-word summaries are ~33 (EN) / ~56 (BN) tokens; the longest is 106 (BN). 128 cuts none (64, our first idea, would have cut 33% of Bengali summaries). |
+| Learning rate | 5e-4 (0.0005) | How big a correction the model makes after each batch. Too big = unstable, too small = learns very slowly. 5e-4 is common for mT5-small. |
+| Warm-up | 200 steps, then linear decay | The learning rate starts at 0, rises to 5e-4 over the first 200 steps (~5% of training), then falls slowly to 0 by the end. Avoids big, damaging steps at the start. |
+| Batch size | 8 | The model reads 8 examples, then makes one correction (one "step"). 3,200 / 8 = 400 steps per epoch. |
+| Epochs | 10 (≈ 4,000 steps) | One epoch = the model has seen every training example once. Small data needs several passes. |
+| Optimizer | AdamW | The rule for how weights are corrected; the standard choice. It keeps 2 running averages per weight, which is why a checkpoint is ~3.6 GB (1.2 GB model + 2.4 GB optimizer). |
+| Weight decay | 0.01 | Gently pulls weights towards zero, a mild protection against memorising the training data. |
+| Precision | fp32 (no fp16 / bf16) | Numbers stored with full precision. mT5 is known to produce `nan` (broken) loss in fp16, and the T4 does not support bf16. Slower, but safe. |
+| Checking progress | validation loss after every epoch | Measures the loss on the 400 validation examples the model never trains on. |
+| Best model | epoch with the lowest validation loss | `load_best_model_at_end`: if later epochs get worse (overfitting), we go back to the best one. The test set is not used to choose. |
+| Checkpoints | every epoch, to Google Drive, keep 2 | Saved to `MyDrive/text-summarization/checkpoints/mt5small-run1/`; only the best and the newest are kept (~7 GB). Resume with `trainer.train(resume_from_checkpoint=...)`. |
+| Seed | 42 | Fixes the random choices (shuffling, dropout) so a run can be repeated. Same seed as data sampling. |
+| Beam search | 4 beams | When writing a summary, keep the 4 most likely partial summaries at each step and pick the best complete one. Better than always taking the single most likely next token. |
+| No repeat n-gram | 3 | The model may not repeat the same 3 tokens in a row, which stops "the the the..." style loops. |
+| Method name | `mt5small` | Summaries saved as `results/summaries/mt5small_{language}_test.jsonl` (same columns as the baselines), so `src/evaluate.py` scores them in the same way. |
+
 ## Glossary
 - **TF-IDF**: a score for each word in a sentence. High if the word appears in this
   sentence but in few other sentences ("Uighur"), low for words that are everywhere ("the").
 - **Cosine similarity**: compares two TF-IDF lists of numbers; 1 = same important words,
   0 = no words in common. Used by TextRank to say how alike two sentences are.
+- **Token**: the unit mT5 reads and writes: a whole word or a piece of one ("summar" + "ization").
+  Rare words, and many Bengali words, are split into several tokens.
+- **Fine-tuning**: taking a model that was already trained on lots of general text
+  (pre-training) and training it a little more on our task (article -> summary).
+- **Loss**: a number that says how wrong the model's predictions are on some examples
+  (lower = better). Training = changing the weights step by step to make the loss smaller.
+- **Training / validation loss**: loss on the examples the model learns from / on examples it
+  never learns from. If training loss keeps falling but validation loss rises, the model is
+  **overfitting** (memorising the training examples instead of learning to summarise).
+- **Step, batch, epoch**: a batch is a group of 8 examples; after each batch the model makes
+  one correction (a step); an epoch is one full pass over all training examples.
+- **Checkpoint**: a saved snapshot of training (model weights, optimizer state, step number)
+  so training can continue from there after an interruption.
+- **Beam search**: a way of writing text that keeps several candidate continuations at
+  once and picks the best complete one at the end.
 - **PageRank**: Google's method for ranking web pages, used on sentences. A sentence
   gets a high score if it is similar to many other high-scoring sentences ("central").
 - **Precision**: of the words in OUR summary, what share also appear in the reference.
@@ -108,6 +147,9 @@ Full table: `results/scores/rouge_scores.csv`.
   punctuation get glued to the next sentence.
 - Only 200 test examples per language: small differences (< ~1 point) may be noise.
 - Train sample drawn from ~91% (EN) / ~75% (BN) of the train split (see Decisions).
+- **mT5 sees only the start of most articles**: input is cut at 512 tokens. Bengali articles have a
+  median of 1,270 tokens (mT5 splits Bengali into more pieces), so the model usually reads only about
+  the first 40% of a Bengali article, vs ~90% of an English one. Same limit as the XL-Sum paper.
 
 ## Log
 - **2026-11-23**: Project skeleton created: folders, requirements.txt, .gitignore,
@@ -167,3 +209,23 @@ Full table: `results/scores/rouge_scores.csv`.
   Why: every term must be explainable to examiners; limitations collected in one place for the report.
   Alternatives: keep explanations only in code comments (harder to find when writing the report).
   Result: both sections above Results / below Settings.
+- **2026-11-27: GitHub set up; author email made private.**
+  Decision: repo pushed to https://github.com/Subhradip-Patra/Text-Summarization- (public). This repository's git email set to the GitHub no-reply address, and the 4 existing commits rewritten (`git filter-branch`) to use it before the first push.
+  Why: Colab gets the code with `git clone`; a public repo needs no access token. The no-reply address keeps the personal email out of the public history.
+  Alternatives: private repo (needs a token in Colab Secrets); uploading files to Drive by hand (easy to get out of sync).
+  Result: commit contents and dates unchanged (same file tree before/after); only the email changed, so the commit IDs changed.
+- **2026-11-27: Week 2 training code: `src/train_mt5.py` + notebook 03 (not yet run on a GPU).**
+  Decision: one mT5-small model for English + Bengali mixed; Hugging Face `Seq2SeqTrainer`; fp32; AdamW; checkpoints to Google Drive every epoch; best epoch picked by validation loss; data rebuilt on Colab with `python -m src.data_utils` and checked against the statistics table above.
+  Why: one model = half the GPU time and space, matches the multilingual aim; the Trainer gives training, checkpointing and resuming without our own loop; fp16 is known to break mT5; Drive survives Colab disconnects.
+  Alternatives: two separate models (one per language); own PyTorch training loop (more code to explain); Adafactor optimizer (smaller checkpoints, not needed: Drive has plenty of space); choosing the best epoch by validation ROUGE (needs slow generation every epoch).
+  Result: pending (first GPU run).
+- **2026-11-27: CPU check of the training code (tiny random model, not real training).**
+  Decision: before using Colab GPU time, ran `src/train_mt5.py` end to end on the PC with a tiny random mT5 (real mT5 tokenizer, 16-dim layers) in a throwaway environment outside the project (torch 2.15 CPU, transformers 5.24.1): tokenize -> train 10 steps -> save -> resume from checkpoint-10 to step 20 -> best model -> generate -> save summaries -> sanity checks.
+  Why: catches code/version errors on the PC instead of on Colab.
+  Alternatives: go straight to Colab (smoke test there costs GPU time per bug).
+  Result: everything ran. Two findings: (1) Bengali summaries are up to 106 tokens -> `MAX_SUMMARY_TOKENS` raised from 64 to 128. (2) transformers 5.x marks mT5 as "tied" (output layer `lm_head` = input embeddings), but real mT5 has a separate `lm_head`. Checked: when the checkpoint has a separate `lm_head` (as google/mt5-small does), it is loaded, saved in every checkpoint, restored on resume and in the final model. The warnings this prints are listed in notebook Step 6. Bengali tokenizer round trip exact, no unknown tokens.
+- **2026-12-05: Output-layer check after every model load; validation check before the test set.**
+  Decision: new `check_output_layer(model)` in `src/train_mt5.py` stops with an error if `lm_head.weight` is the same tensor as, or equal to, `shared.weight`; called in the notebook after every model load (smoke test A and B, Step 7, Step 10). New notebook Step 9: the final model summarises the first 50 validation articles per language and runs `check_predictions` (nothing saved, no ROUGE); old Steps 9/10 are now 10/11. `save_model_summaries` default split changed from `"test"` to `"validation"`.
+  Why: transformers 5.x marks mT5 as tied (see 2026-11-27), so a silent tie would lose the trained output layer; checking it in code is safer than reading warnings. Problems found on validation can be fixed without looking at the test set, so the test set is used only once. The new default means the test set is never used by accident.
+  Alternatives: only reading the load warnings (easy to miss); running the checks on the test summaries only (then any fix would be made after seeing the test set).
+  Result: pending (first GPU run).

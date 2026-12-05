@@ -34,6 +34,22 @@ notebook, install the heavy packages with:
 !pip install -q -r requirements-colab.txt
 ```
 
+## Running the mT5 fine-tuning on Colab
+
+1. Push the latest code from the PC: `git push`.
+2. Open the notebook straight from GitHub:
+   <https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/03_finetune_mt5_colab.ipynb>
+3. *Runtime > Change runtime type > T4 GPU*, then run the cells in order.
+   The notebook clones this repository, rebuilds the data, and saves checkpoints
+   and the final model to Google Drive (`MyDrive/text-summarization/`).
+4. If Colab disconnects: *Runtime > Run all* again (skip the smoke test);
+   training continues from the last checkpoint on Drive.
+5. Download the result files from `MyDrive/text-summarization/results/` into
+   `results/summaries/` and `results/scores/` on the PC.
+
+The notebook's own edits are not saved back to GitHub automatically; change the
+code on the PC and `git push`, then `git pull` (re-run Step 3) in Colab.
+
 ## Notes
 
 Decisions, settings and results are logged in [NOTES.md](NOTES.md).
