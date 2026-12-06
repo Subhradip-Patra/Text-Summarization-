@@ -5,7 +5,7 @@ Why: ROUGE only counts shared words. It cannot tell if a summary invents
 facts (see Limitations in NOTES.md) or reads badly. People can.
 
 The method in simple words:
-    1. "make": for 30 random test articles per language (seed 42), a rater
+    1. "make": for 20 random test articles per language (seed 42), a rater
        sees the article and two summaries, A and B. One is from mT5-small,
        the other from Lead-3 (the article's first 3 sentences; the same
        baseline as the main ROUGE comparison and the significance test).
@@ -36,7 +36,7 @@ The method in simple words:
     1 = perfect agreement, 0 = no better than chance, below 0 = worse.
     Rough guide: 0.2-0.4 fair, 0.4-0.6 moderate, above 0.6 substantial.
     Cohen's kappa is for exactly 2 raters; Fleiss' kappa is the same idea
-    for 3 or more. Every rated summary (30 articles x 2 summaries = 60 per
+    for 3 or more. Every rated summary (20 articles x 2 summaries = 40 per
     language) is one item. This kappa treats 1/2/3 as separate categories
     (it does not give partial credit when raters differ by only 1).
 
@@ -64,7 +64,7 @@ from sklearn.metrics import cohen_kappa_score
 from src.baselines import summaries_path
 from src.data_utils import LANGUAGES, load_jsonl, load_sample
 
-N_ARTICLES = 30          # articles per language
+N_ARTICLES = 20          # articles per language
 SEED = 42
 METHODS = ["mt5small", "lead3"]
 
@@ -84,7 +84,7 @@ OUTPUT_PATH = os.path.join("results", "scores", "human_eval.csv")
 RATING_COLUMNS = [f"{s}_{c}" for s in ["A", "B"] for c in CRITERIA]
 
 INSTRUCTIONS = [
-    "Thank you for helping! This takes about 60-90 minutes (30 articles); you can save and continue later.",
+    "Thank you for helping! This takes about 40-60 minutes (20 articles); you can save and continue later.",
     "",
     "On the 'Ratings' sheet, each row is one news article and two summaries of it, called A and B.",
     "They were made by two different computer methods. Which method is A or B changes from row",
@@ -312,7 +312,7 @@ def score():
                 "mean_score": round(method_group["score"].mean(), 2),
                 "n_ratings": len(method_group),
                 "n_raters": n_raters, "kappa_type": kappa_type,
-                "kappa": round(kappa, 2),  # same value for both methods (agreement on all 60 summaries)
+                "kappa": round(kappa, 2),  # same value for both methods (agreement on all 40 summaries)
             })
 
     table = pd.DataFrame(results)
