@@ -6,6 +6,9 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
+# --- Human evaluation answer key (A/B -> method); raters must not see it ---
+results/human_eval/key_DO_NOT_SHARE.csv
+
 # --- Model weights (far too large for git) ---
 results/checkpoints/*
 !results/checkpoints/.gitkeep

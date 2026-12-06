@@ -15,5 +15,11 @@ scikit-learn    # TF-IDF vectors to measure sentence similarity (TextRank)
 # --- Evaluation ---
 rouge-score     # ROUGE metric; we give it a custom tokenizer so Bengali works
 
+# --- Human evaluation ---
+openpyxl        # lets pandas read and write the Excel rating sheets
+transformers==5.24.1   # only the mT5 tokenizer (no torch): shows raters the exact text mT5 read
+sentencepiece==0.2.1   # the mT5 tokenizer needs this (same versions as requirements-colab.txt)
+protobuf        # needed to load the mT5 tokenizer file
+
 # --- Notebooks ---
 jupyter
