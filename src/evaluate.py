@@ -43,26 +43,37 @@ def one_sentence_per_line(text, language):
     return "\n".join(split_sentences(text, language))
 
 
-def score(references, predictions, language):
+def score_each(references, predictions, language):
     """
-    Average ROUGE F1 scores (x 100) over a list of examples.
+    ROUGE F1 scores (x 100) for EACH example separately (not averaged).
 
     references[i] is the human summary for predictions[i].
-    Returns a dictionary like {"rouge1": 30.1, "rouge2": 10.2, ...}.
+    Returns a list with one dictionary per example, like
+    [{"rouge1": 30.1, "rouge2": 10.2, ...}, ...].
+    Used by score() below and by the significance test (src/significance.py).
     """
     scorer = rouge_scorer.RougeScorer(
         ROUGE_TYPES, use_stemmer=False, tokenizer=MultilingualTokenizer()
     )
-    totals = {t: 0.0 for t in ROUGE_TYPES}
+    per_example = []
     for ref, pred in zip(references, predictions):
         # Same sentence splitting for every method (baselines and mT5).
         ref = one_sentence_per_line(ref, language)
         pred = one_sentence_per_line(pred, language)
         result = scorer.score(ref, pred)  # note: reference (target) first
-        for t in ROUGE_TYPES:
-            totals[t] += result[t].fmeasure
-    n = len(references)
-    return {t: round(100 * totals[t] / n, 2) for t in ROUGE_TYPES}
+        per_example.append({t: 100 * result[t].fmeasure for t in ROUGE_TYPES})
+    return per_example
+
+
+def score(references, predictions, language):
+    """
+    Average ROUGE F1 scores (x 100) over a list of examples.
+
+    Returns a dictionary like {"rouge1": 30.1, "rouge2": 10.2, ...}.
+    """
+    per_example = score_each(references, predictions, language)
+    n = len(per_example)
+    return {t: round(sum(s[t] for s in per_example) / n, 2) for t in ROUGE_TYPES}
 
 
 def evaluate_file(path):

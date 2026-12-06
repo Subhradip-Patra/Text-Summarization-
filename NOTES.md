@@ -86,6 +86,7 @@ mixed into one training set of 3,200; validation = 200 + 200 = 400 examples.
 | Seed | 42 | Fixes the random choices (shuffling, dropout) so a run can be repeated. Same seed as data sampling. |
 | Beam search | 4 beams | When writing a summary, keep the 4 most likely partial summaries at each step and pick the best complete one. Better than always taking the single most likely next token. |
 | No repeat n-gram | 3 | The model may not repeat the same 3 tokens in a row, which stops "the the the..." style loops. |
+| Length penalty | 1.5 | Beam search compares finished summaries by score ÷ length^1.5, so values above 1.0 favour longer summaries. Chosen on validation (Log 2026-12-06), not on test. |
 | Method name | `mt5small` | Summaries saved as `results/summaries/mt5small_{language}_test.jsonl` (same columns as the baselines), so `src/evaluate.py` scores them in the same way. |
 
 ## Glossary
@@ -116,6 +117,13 @@ mixed into one training set of 3,200; validation = 200 + 200 = 400 examples.
   Long summaries have high recall (more chances to hit).
 - **F1**: one number combining precision and recall (their harmonic mean). It is only high
   when BOTH are high, so it is fair to short and long summaries. We report F1.
+- **Bootstrap test (paired)**: a way to check if one method beating another could be luck.
+  For each test article we take (mT5 score − Lead-3 score). Then we build 1,000 new "test sets"
+  by drawing 200 articles at random from our 200, with replacement (some twice, some not at all),
+  and compute the average difference on each. The middle 95% of these 1,000 averages is the
+  **95% confidence interval**. The **p-value** is how often a difference as big as ours appears
+  when we pretend the two methods are equally good; below 0.05 = "significant" (unlikely to be luck).
+  Code and full explanation: `src/significance.py`.
 
 ## Results
 
@@ -132,6 +140,43 @@ mixed into one training set of 3,200; validation = 200 + 200 = 400 examples.
 
 "Chance level" (each reference scored against an unrelated reference): R-1 = 11.99 (EN), 2.25 (BN).
 Full table: `results/scores/rouge_scores.csv`.
+
+### All methods incl. mT5-small, test split (200 examples per language), ROUGE F1 x 100
+
+| Language | Method | R-1 | R-2 | R-L | R-Lsum |
+|---|---|---|---|---|---|
+| English | Lead-1 | 16.14 | 1.12 | 11.41 | 11.45 |
+| English | Lead-3 | 19.18 | 2.48 | 12.27 | 14.73 |
+| English | TextRank | 16.81 | 3.18 | 11.36 | 13.09 |
+| English | **mT5-small** | **26.84** | **6.89** | **19.96** | **20.08** |
+| Bengali | Lead-1 | 15.39 | 5.79 | 13.25 | 13.28 |
+| Bengali | Lead-3 | 15.43 | 4.67 | 11.53 | 13.34 |
+| Bengali | TextRank | 12.71 | 3.51 | 9.66 | 11.13 |
+| Bengali | **mT5-small** | **16.65** | **5.85** | **14.05** | **14.27** |
+
+mT5-small: one model for both languages, best epoch 4 (checkpoint-1600), beam 4, length penalty 1.5.
+Test output checks (`check_predictions`): 0 empty, 0 with `<extra_id..>`, 0 Bengali summaries
+without Bengali letters; average words EN 23.0 (reference 21.6), BN 16.0 (reference 21.6).
+
+### Is mT5 better than Lead-3? Paired bootstrap test (1,000 resamples, seed 42)
+Difference = mT5-small − Lead-3, in ROUGE F1 points (`results/scores/significance.csv`, `src/significance.py`).
+
+| Language | ROUGE | Mean diff | 95% CI | p-value |
+|---|---|---|---|---|
+| English | R-1 | +7.66 | [6.30, 9.09] | 0.001 |
+| English | R-2 | +4.40 | [3.38, 5.45] | 0.001 |
+| English | R-L | +7.69 | [6.63, 8.88] | 0.001 |
+| English | R-Lsum | +5.35 | [4.14, 6.57] | 0.001 |
+| Bengali | R-1 | +1.22 | [−0.35, 2.79] | 0.133 |
+| Bengali | R-2 | +1.17 | [−0.03, 2.26] | 0.046 |
+| Bengali | R-L | +2.51 | [1.08, 3.88] | 0.001 |
+| Bengali | R-Lsum | +0.94 | [−0.49, 2.32] | 0.229 |
+
+p = 0.001 is the smallest possible value with 1,000 resamples (none of them came close).
+**English: mT5 is clearly better on all four measures.** **Bengali: only R-L is clearly better**;
+R-1 and R-Lsum are not significant (the interval includes 0), and R-2 is borderline
+(p just under 0.05, but the interval just touches 0). So for Bengali we cannot claim
+mT5 beats Lead-3 overall with 200 test articles.
 
 ## Limitations (for the final report)
 - **XL-Sum removed the summary sentence from the article** (it was the BBC's bold intro), so
@@ -150,6 +195,18 @@ Full table: `results/scores/rouge_scores.csv`.
 - **mT5 sees only the start of most articles**: input is cut at 512 tokens. Bengali articles have a
   median of 1,270 tokens (mT5 splits Bengali into more pieces), so the model usually reads only about
   the first 40% of a Bengali article, vs ~90% of an English one. Same limit as the XL-Sum paper.
+- **mT5 invents facts (hallucination)**: summaries read fluently but can contain names and
+  details that are not in the article, e.g. invented or garbled person names. ROUGE does not
+  catch this; a fluent summary with a wrong name can still score well.
+- **Bangladesh bias in Bengali outputs**: the model adds "Bangladesh" where it does not belong.
+  In 9 of 200 Bengali test summaries the word বাংলাদেশ appears although it is nowhere in the
+  article, e.g. "বাংলাদেশের আমাজনের প্রতিষ্ঠাতা জেফ বেজোস" ("Bangladesh's Amazon founder Jeff
+  Bezos") and "বাংলাদেশের জার্মান দার্শনিক ... হেরম্যান এবিংহউস" ("Bangladesh's German philosopher
+  Hermann Ebbinghaus"). Likely cause: many BBC Bangla training articles are about Bangladesh.
+- **Some XL-Sum references are teasers, not summaries**: e.g. "রুশ, আরবী কিংবা ম্যান্ডারিন ভাষা
+  জানতে চান? ..." ("Want to learn Russian, Arabic or Mandarin? ..."). Such an intro does not state
+  the article's facts, so no summariser (and no extractive baseline) can match it; this lowers
+  every method's scores.
 
 ## Log
 - **2026-11-23**: Project skeleton created: folders, requirements.txt, .gitignore,
@@ -234,3 +291,23 @@ Full table: `results/scores/rouge_scores.csv`.
   Why: on Colab, sentencepiece 0.2.3 was built for protobuf >= 7.36 but Colab has protobuf 6.33.6. Loading the mT5 tokenizer then failed with "Detected incompatible Protobuf Gencode/Runtime versions", so transformers fell back to tiktoken and failed. sentencepiece 0.2.1 works with Colab's protobuf. transformers pinned to 5.24.1, the version used for the CPU check (2026-11-27), so a new release cannot change behaviour mid-project.
   Alternatives: upgrade protobuf (risks breaking Colab's own pre-installed packages).
   Result: tokenizer loads. Smoke test (notebook Step 6) passed: `check_output_layer` printed "output layer OK (separate lm_head)", part B resumed from checkpoint-10 and finished at step 20, training loss 19.0 -> 12.7. The 2 summaries at the end of part B (validation articles) contain `<extra_id_0>`, which is expected after only 20 steps (untrained mT5 habit).
+- **2026-12-06: First full mT5-small training run (Colab T4).**
+  Decision: keep the epoch-4 model (checkpoint-1600) as the final model.
+  Why: lowest validation loss, 2.768 (`load_best_model_at_end`). Overfitting from epoch 5: validation loss 2.770 (5) -> 2.805 (6) -> 2.868 (10), while training loss kept falling (2.57 at epoch 4 -> 1.93 at epoch 10).
+  Alternatives: the last epoch (10), worse on validation; stopping early (would save GPU time next run, not needed now).
+  Result: 10 epochs / 4,000 steps in 53 min (3,185 s) on a T4. Log in `results/scores/mt5small_training_log.csv`.
+- **2026-12-06: Length penalty tuned on validation: 1.5.**
+  Decision: `LENGTH_PENALTY = 1.5` in `src/train_mt5.py`, passed to `model.generate`.
+  Why: tried 1.0 / 1.5 / 2.0 on the 200 validation articles per language (`results/scores/mt5small_validation_length_penalty.csv`). R-1 and R-2 changed by < 0.5 points between the settings (R-L/R-Lsum English was ~0.6 higher at 1.0). 1.5 gives lengths closest to the references on average over both languages (validation references: EN 20.9, BN 21.1 words; model at 1.5: EN 22.4, BN 16.5; average gap 3.1 words vs 5.1 at 1.0 and 3.2 at 2.0). Per language, English is closest at 1.5 and Bengali at 2.0; one setting is used for both. The test set was not used for this choice. The comparison is notebook Step 9b (added after the run, marked as already run).
+  Alternatives: 1.0 (the default; summaries too short, BN 13.5 words); 2.0 (English too long, 25.8 words); a different value per language (more settings to explain, little ROUGE gain).
+  Result: test summaries EN 23.0 / BN 16.0 words (references 21.6).
+- **2026-12-06: Test set scored once with the final model.**
+  Decision: accept the mT5 test scores (table in Results).
+  Why: output checks passed: 0 empty, 0 `<extra_id..>`, 0 Bengali summaries without Bengali letters; Bengali R-1 16.65 is far above chance (2.25).
+  Alternatives: n/a (checks only).
+  Result: mT5 beats every baseline on all four measures in both languages; much bigger gap in English (R-1 +7.7 over Lead-3) than Bengali (+1.2). New limitations found by reading outputs (hallucinated names, Bangladesh bias, teaser references): see Limitations.
+- **2026-12-06: Significance test (`src/significance.py`).**
+  Decision: paired bootstrap, 1,000 resamples, seed 42, mT5-small vs Lead-3, per language and ROUGE type. `src/evaluate.py` got `score_each()` (one score per example); `score()` now averages it (re-run gave an identical `rouge_scores.csv`).
+  Why: with only 200 test articles, small gaps may be luck. The bootstrap is simple to explain, needs no assumptions about score distributions and is common in NLP.
+  Alternatives: paired t-test (assumes roughly normal differences); permutation test (equally valid, the bootstrap also gives a confidence interval); comparing against all baselines (Lead-3 is the standard one).
+  Result: English significant on all four measures (p = 0.001). Bengali significant only for R-L (+2.51, p = 0.001); R-2 borderline (p = 0.046); R-1 and R-Lsum not significant. Table in Results.

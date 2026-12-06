@@ -70,6 +70,11 @@ WEIGHT_DECAY = 0.01    # gently pulls weights towards 0 (less overfitting)
 # Generation (writing summaries) settings
 NUM_BEAMS = 4              # beam search: keep the 4 best partial summaries
 NO_REPEAT_NGRAM_SIZE = 3   # never repeat the same 3 tokens in a row
+# Beam search compares summaries by score / length**LENGTH_PENALTY.
+# Above 1.0 favours longer summaries. 1.5 was chosen on the validation set
+# (not the test set): ROUGE barely changed, lengths came closest to the
+# ~21-word references. See NOTES.md, Log 2026-12-06.
+LENGTH_PENALTY = 1.5
 
 # Our name for this method in results/summaries/ and the scores table.
 # No "_" in it: evaluate.py reads method_language_split from the file name.
@@ -276,6 +281,7 @@ def generate_summaries(model, tokenizer, articles, batch_size=16):
                 num_beams=NUM_BEAMS,
                 max_new_tokens=MAX_SUMMARY_TOKENS,
                 no_repeat_ngram_size=NO_REPEAT_NGRAM_SIZE,
+                length_penalty=LENGTH_PENALTY,
             )
         # Token IDs -> text. skip_special_tokens removes <pad>, </s> etc.
         texts = tokenizer.batch_decode(output_ids, skip_special_tokens=True)
