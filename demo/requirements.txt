@@ -1,0 +1,17 @@
+# Packages for the Hugging Face Space (demo/app.py). Gradio itself is installed
+# by Spaces from "sdk_version" in README.md (6.33.0), so it is not listed here.
+# Versions = the ones the demo was tested with on 2026-12-08.
+
+# CPU-only torch: the free Space has no GPU, and the CPU build is much smaller.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+
+# --- mT5-small (same versions as requirements-colab.txt) ---
+transformers==5.24.1   # must match training: the lm_head check depends on it (NOTES.md 2026-11-27)
+sentencepiece==0.2.1   # the mT5 tokenizer needs this
+protobuf               # needed to load the mT5 tokenizer file
+
+# --- Lead-3 and TextRank (same versions as used for the test-set baselines) ---
+nltk==3.10.4           # English sentence splitting
+networkx==3.6.1        # PageRank (TextRank)
+scikit-learn==1.9.1    # TF-IDF and cosine similarity (TextRank)
