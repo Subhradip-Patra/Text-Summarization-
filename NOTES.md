@@ -178,6 +178,27 @@ R-1 and R-Lsum are not significant (the interval includes 0), and R-2 is borderl
 (p just under 0.05, but the interval just touches 0). So for Bengali we cannot claim
 mT5 beats Lead-3 overall with 200 test articles.
 
+### Human evaluation: mT5-small vs Lead-3 (blind, 20 test articles per language, 3 raters)
+Average score, 1 = poor, 3 = good (`results/scores/human_eval.csv`, `src/human_eval.py`).
+Each average is over 20 articles x 3 raters = 60 ratings. Agreement: Fleiss' kappa (3 raters),
+computed on all 40 rated summaries per language.
+
+| Language | Criterion | mT5-small | Lead-3 | Fleiss' kappa |
+|---|---|---|---|---|
+| English | faithfulness | 1.10 | 3.00 | 0.86 |
+| English | fluency | 2.15 | 2.88 | 0.28 |
+| English | main point | 1.17 | 2.80 | 0.60 |
+| Bengali | faithfulness | 1.60 | 2.98 | 0.73 |
+| Bengali | fluency | 2.28 | 2.67 | 0.22 |
+| Bengali | main point | 1.65 | 2.78 | 0.51 |
+
+mT5 faithfulness = 1 from at least 2 of 3 raters: **English 19/20 items** (all but item 14),
+**Bengali 12/20** (items 2, 4, 5, 6, 7, 8, 10, 13, 15, 17, 18, 20). Lead-3: 0/20 in both languages.
+Raters agree strongly on faithfulness (0.73-0.86) and moderately on main point (0.51-0.60), but
+only fairly on fluency (0.22-0.28), so the fluency averages are the least reliable.
+So although mT5 wins on ROUGE (clearly for English), people judge most of its summaries to
+contain invented or wrong facts; Lead-3 copies the article and cannot invent facts (see Log).
+
 ## Limitations (for the final report)
 - **XL-Sum removed the summary sentence from the article** (it was the BBC's bold intro), so
   Lead-1/Lead-3 really start at the article's 2nd sentence, often a byline or photo caption.
@@ -197,7 +218,9 @@ mT5 beats Lead-3 overall with 200 test articles.
   the first 40% of a Bengali article, vs ~90% of an English one. Same limit as the XL-Sum paper.
 - **mT5 invents facts (hallucination)**: summaries read fluently but can contain names and
   details that are not in the article, e.g. invented or garbled person names. ROUGE does not
-  catch this; a fluent summary with a wrong name can still score well.
+  catch this; a fluent summary with a wrong name can still score well. The human evaluation
+  confirms it is common: at least 2 of 3 raters gave mT5 faithfulness 1 in 19/20 English and
+  12/20 Bengali items (see Results).
 - **Bangladesh bias in Bengali outputs**: the model adds "Bangladesh" where it does not belong.
   In 9 of 200 Bengali test summaries the word বাংলাদেশ appears although it is nowhere in the
   article, e.g. "বাংলাদেশের আমাজনের প্রতিষ্ঠাতা জেফ বেজোস" ("Bangladesh's Amazon founder Jeff
@@ -328,3 +351,7 @@ mT5 beats Lead-3 overall with 200 test articles.
   Why: the best epoch is found with the same rule as in training (lowest validation loss: `metric_for_best_model="eval_loss"` in `src/train_mt5.py`), and the script stops with an error if that is not epoch 4, so the figure cannot silently disagree with these notes. The y-axis of the loss curve is cut at 5, because the first logged losses (16.9 at step 50, 6.8 at step 100) would squash the rest of the curve; an arrow and label at the top edge show both values, and a note under the figure says the axis is cut and which rule chose the best epoch. For black-and-white printing everything is grey, and methods/curves also differ by hatch pattern (Lead-3 `///`, TextRank dots, mT5 solid), line style (solid/dashed) and marker (square, star). Lead-1 is left out of the bar chart: Lead-3 is the main comparison.
   Alternatives: one training-loss point per epoch (average of 8 logs; hides the shape and the epoch-1 average ~5.7 is dominated by the first log); a log-scale y-axis (harder to read for examiners); full y-axis without a cut (the interesting part would be flat); only R-1/R-2/R-L in the bar chart.
   Result: figures checked by eye, also converted to greyscale: all labels readable, nothing overlapping. Validation loss is lowest at epoch 4 (2.768) and almost the same at epoch 5 (2.770), then rises while training loss keeps falling (overfitting, visible in the figure).
+- **2026-12-08: Human evaluation scored.**
+  Decision: 3 raters per language (Ayan, Souvagya, Subhradip rated both English and Bengali); filled sheets in `results/human_eval/filled/`, scored with `python -m src.human_eval score` -> `results/scores/human_eval.csv`. With 3 raters the script uses Fleiss' kappa.
+  Checked before scoring: every file name is `{language}_{rater}.xlsx` (one Bengali file was first saved as `bengalii_...` and renamed; contents unchanged); every sheet has items 1-20 with all 6 ratings in 1/2/3 (one English sheet first had 3 blanks, A_main_point of items 7, 8, 16; the rater filled them in, nothing was guessed); article and summary text in every sheet is identical to the original sheet of its language (no edits, no swapped files). Spot check after scoring: mT5 summaries rated 1 really contain wrong facts (e.g. English item 3: growth "0.5%" where the article says 0.9%, plus an invented "Bank of Africa" committee; Bengali item 4: "Joint Arab List" where the article names Raam / United Arab List).
+  Result: Lead-3 beats mT5-small on all three criteria in both languages; mT5 faithfulness 1.10 (EN) / 1.60 (BN) vs Lead-3 3.00 / 2.98. Table in Results. Bengali mT5 is less unfaithful than English partly because many Bengali summaries copy the article's first sentence (e.g. item 9). Keep in mind the known weaknesses from 2026-12-06: Lead-3 is copied text (cannot invent facts, partly recognisable, so blinding is only partial) and ~2.5x longer than mT5, which helps it on "main point".

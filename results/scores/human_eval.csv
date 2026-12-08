@@ -1,0 +1,13 @@
+language,criterion,method,mean_score,n_ratings,n_raters,kappa_type,kappa
+bengali,faithfulness,lead3,2.98,60,3,fleiss,0.73
+bengali,faithfulness,mt5small,1.6,60,3,fleiss,0.73
+bengali,fluency,lead3,2.67,60,3,fleiss,0.22
+bengali,fluency,mt5small,2.28,60,3,fleiss,0.22
+bengali,main_point,lead3,2.78,60,3,fleiss,0.51
+bengali,main_point,mt5small,1.65,60,3,fleiss,0.51
+english,faithfulness,lead3,3.0,60,3,fleiss,0.86
+english,faithfulness,mt5small,1.1,60,3,fleiss,0.86
+english,fluency,lead3,2.88,60,3,fleiss,0.28
+english,fluency,mt5small,2.15,60,3,fleiss,0.28
+english,main_point,lead3,2.8,60,3,fleiss,0.6
+english,main_point,mt5small,1.17,60,3,fleiss,0.6
