@@ -12,7 +12,8 @@ news summarization, using subsets of the
 | `data/raw/` | XL-Sum data as downloaded (not in git) |
 | `data/processed/` | The cleaned subsets we actually use (not in git) |
 | `src/` | Reusable Python code: data loading, baselines, evaluation, training helpers |
-| `notebooks/` | Step-by-step notebooks; `03_finetune_mt5_colab.ipynb` runs on a Colab/Kaggle GPU |
+| `notebooks/` | Step-by-step notebooks; `03_finetune_mt5_colab.ipynb` runs on a Colab/Kaggle GPU, `04_demo_colab.ipynb` starts the demo |
+| `demo/` | Gradio web demo (mT5-small next to Lead-3 and TextRank); see `demo/README.md` |
 | `results/scores/` | ROUGE score tables (CSV) |
 | `results/summaries/` | Example summaries produced by each method |
 | `results/checkpoints/` | Saved model weights (not in git, too large) |
@@ -49,6 +50,21 @@ notebook, install the heavy packages with:
 
 The notebook's own edits are not saved back to GitHub automatically; change the
 code on the PC and `git push`, then `git pull` (re-run Step 3) in Colab.
+
+## Demo (runs on Colab)
+
+The fine-tuned model is on the Hugging Face Hub:
+[Sub71/songkhep-mt5-small](https://huggingface.co/Sub71/songkhep-mt5-small).
+The web demo in `demo/` is started from Colab, not from a Hugging Face Space
+(Spaces now need a paid plan for Gradio apps):
+
+1. Open <https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/04_demo_colab.ipynb>
+   (a T4 GPU runtime is faster; a CPU runtime also works).
+2. Run the cells in order, about 5 minutes before you need the demo.
+3. Share the `https://....gradio.live` link the last cell prints. It works only while
+   that cell is running.
+
+To run it on your own computer instead: see `demo/README.md`.
 
 ## Notes
 

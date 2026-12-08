@@ -1,7 +1,9 @@
 """
 Songkhep: a demo of our English + Bengali news summarizers (Gradio app).
 
-Runs on Hugging Face Spaces (free CPU), or locally with:  python app.py
+Run it from Google Colab (notebooks/04_demo_colab.ipynb) with:
+    python demo/app.py --share     (prints a temporary public link)
+or on your own computer with:  python demo/app.py   (then open http://127.0.0.1:7860)
 Paste a news article, press "Summarize", and see three summaries:
     mT5-small : our fine-tuned model (writes new sentences, "abstractive")
     Lead-3    : the first 3 sentences of the article
@@ -58,8 +60,14 @@ nltk.download("punkt_tab", quiet=True)  # English sentence splitter for Lead-3/T
 # (the transformers 5.x quirk, NOTES.md 2026-11-27). check_output_layer() below
 # makes sure of it.
 tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_ID)  # on CPU (the default)
+model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_ID)
 model.eval()  # switch off training-only behaviour (dropout)
+
+# Use the GPU if there is one (e.g. a Colab T4: faster, and the test summaries were
+# also made on a GPU); otherwise the CPU. Same rule as notebook 03, Steps 9-10.
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+model = model.to(DEVICE)
+print(f"Using device: {DEVICE}")
 
 
 def check_output_layer(model):
@@ -108,7 +116,7 @@ def mt5_summary(text):
     Same steps and settings as generate_summaries() in src/train_mt5.py.
     """
     inputs = tokenizer([text], max_length=MAX_ARTICLE_TOKENS, truncation=True,
-                       padding=True, return_tensors="pt")
+                       padding=True, return_tensors="pt").to(DEVICE)  # same device as the model
     with torch.no_grad():  # no learning here, so no gradients needed
         output_ids = model.generate(
             **inputs,
@@ -184,4 +192,12 @@ with gr.Blocks(title="Songkhep") as demo:
 
 
 if __name__ == "__main__":
-    demo.launch()
+    import argparse
+    parser = argparse.ArgumentParser(description="Songkhep summarization demo")
+    # --share: Gradio also gives a temporary public link (needed on Colab).
+    parser.add_argument("--share", action="store_true", help="create a public gradio.live link")
+    args = parser.parse_args()
+    if args.share:
+        demo.launch(share=True)
+    else:
+        demo.launch()  # exactly as before

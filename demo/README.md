@@ -1,16 +1,3 @@
----
-title: Songkhep
-emoji: 📰
-colorFrom: blue
-colorTo: green
-sdk: gradio
-sdk_version: 6.33.0
-python_version: "3.11"
-app_file: app.py
-pinned: false
-license: cc-by-nc-sa-4.0
----
-
 # Songkhep: English and Bengali news summarization
 
 *Songkhep* (সংক্ষেপ) is Bengali for "summary".
@@ -31,6 +18,26 @@ mT5 summaries unfaithful (see the report in the GitHub repository).
 
 University project: comparing extractive baselines with a fine-tuned multilingual transformer.
 
+## How to run it
+
+**On Google Colab (for presentations):** open
+[`notebooks/04_demo_colab.ipynb`](https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/04_demo_colab.ipynb)
+and run its cells. It installs the packages (keeping Colab's own torch) and runs
+`python -u demo/app.py --share`, which prints a temporary public link (`https://....gradio.live`).
+The link works only while the notebook's last cell is running.
+
+**On your own computer** (CPU is enough), from the project folder:
+
+```bash
+pip install -r demo/requirements.txt
+python demo/app.py
+```
+
+then open http://127.0.0.1:7860. Add `--share` for a temporary public link.
+
+The model (1.2 GB) is downloaded from the Hugging Face Hub the first time.
+There is no Hugging Face Space: Spaces now need a paid plan for Gradio apps.
+
 - Code, results and report: https://github.com/Subhradip-Patra/Text-Summarization-
 - Model: https://huggingface.co/Sub71/songkhep-mt5-small
 
@@ -41,4 +48,5 @@ in 44 languages): https://huggingface.co/datasets/csebuetnlp/xlsum
 
 Hasan et al. (2021), "XL-Sum: Large-Scale Multilingual Abstractive Summarization for 44 Languages",
 Findings of ACL-IJCNLP 2021. XL-Sum is released under CC BY-NC-SA 4.0 (non-commercial).
-The two example articles in this demo are from the XL-Sum test split.
+The two example articles in this demo are from the XL-Sum test split, so this demo
+is shared under the same licence, CC BY-NC-SA 4.0.
