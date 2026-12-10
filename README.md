@@ -26,45 +26,35 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-`requirements.txt` is kept light (no torch or GPU packages).
-
-GPU training is done on Google Colab or Kaggle, not locally. In the training
-notebook, install the heavy packages with:
+`requirements.txt` is kept light (no torch or GPU packages). GPU training runs on
+Google Colab or Kaggle, which install `requirements-colab.txt`:
 
 ```bash
 !pip install -q -r requirements-colab.txt
 ```
 
-## Running the mT5 fine-tuning on Colab
+## Fine-tuning mT5 on Colab
 
-1. Push the latest code from the PC: `git push`.
-2. Open the notebook straight from GitHub:
-   <https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/03_finetune_mt5_colab.ipynb>
-3. *Runtime > Change runtime type > T4 GPU*, then run the cells in order.
-   The notebook clones this repository, rebuilds the data, and saves checkpoints
-   and the final model to Google Drive (`MyDrive/text-summarization/`).
-4. If Colab disconnects: *Runtime > Run all* again (skip the smoke test);
-   training continues from the last checkpoint on Drive.
-5. Download the result files from `MyDrive/text-summarization/results/` into
-   `results/summaries/` and `results/scores/` on the PC.
+1. `git push` the latest code, then open
+   [`notebooks/03_finetune_mt5_colab.ipynb` in Colab](https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/03_finetune_mt5_colab.ipynb).
+2. Choose a T4 GPU runtime and run the cells in order. Checkpoints and the final model
+   are saved to Google Drive (`MyDrive/text-summarization/`).
+3. After a disconnect: *Runtime > Run all* (skip the smoke test); training resumes from the last checkpoint.
+4. Download the results from `MyDrive/text-summarization/results/` into `results/summaries/` and `results/scores/`.
 
-The notebook's own edits are not saved back to GitHub automatically; change the
-code on the PC and `git push`, then `git pull` (re-run Step 3) in Colab.
+Edits made in Colab are not pushed back: change the code on the PC, `git push`, then re-run Step 3 in Colab.
 
-## Demo (runs on Colab)
+## Demo (Colab)
 
-The fine-tuned model is on the Hugging Face Hub:
-[Sub71/songkhep-mt5-small](https://huggingface.co/Sub71/songkhep-mt5-small).
-The web demo in `demo/` is started from Colab, not from a Hugging Face Space
-(Spaces now need a paid plan for Gradio apps):
+Model: [Sub71/songkhep-mt5-small](https://huggingface.co/Sub71/songkhep-mt5-small).
+The demo runs from Colab, not a Hugging Face Space (Spaces need a paid plan for Gradio apps).
 
-1. Open <https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/04_demo_colab.ipynb>
-   (a T4 GPU runtime is faster; a CPU runtime also works).
+1. Open [`notebooks/04_demo_colab.ipynb` in Colab](https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/04_demo_colab.ipynb).
+   T4 GPU recommended; CPU works.
 2. Run the cells in order, about 5 minutes before you need the demo.
-3. Share the `https://....gradio.live` link the last cell prints. It works only while
-   that cell is running.
+3. Share the `https://....gradio.live` link from the last cell. It works only while that cell is running.
 
-To run it on your own computer instead: see `demo/README.md`.
+To run it on your own computer: see `demo/README.md`.
 
 ## Notes
 
