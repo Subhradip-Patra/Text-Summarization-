@@ -5,6 +5,9 @@ University project comparing **extractive baselines** (Lead-3, TextRank) with a
 news summarization, using subsets of the
 [XL-Sum](https://huggingface.co/datasets/csebuetnlp/xlsum) dataset.
 
+**[Run the demo in Colab](https://colab.research.google.com/github/Subhradip-Patra/Text-Summarization-/blob/main/notebooks/04_demo_colab.ipynb)**
+(paste an English or Bengali article and compare mT5-small, Lead-3 and TextRank; see [Demo (Colab)](#demo-colab)).
+
 ## Folder layout
 
 | Folder | What goes there |
